@@ -5,13 +5,14 @@ import csv,itertools,os,sys,re
 import matplotlib.pyplot as plt
 
 
-def do_plot(folder, title, x_axis, y_axis):
+def do_plot(folder, title, x_axis, y_axis, legend_location='lower_right'):
   print('do_plot: {} {} {} {}'.format(folder, title, x_axis, y_axis))
   plot_line_types = ['-','--','-.',':']
   plot_colors = ['b','g','r','c','m','y','k']
+  locations = {'lower_right': 'lower right', 'lower_left': 'lower left', 'upper_right': 'upper right', 'upper_left': 'upper left'}
   lists = []
   for fn in os.listdir(folder):
-    if not os.path.isdir(folder+'/'+fn) and not (folder+'/'+fn).endswith('.log'): 
+    if not os.path.isdir(folder+'/'+fn) and not (folder+'/'+fn).endswith('.log') and (folder+'/'+fn).endswith('.csv'): 
       lists.append((fn, [ln.rstrip('\n').split(',') for ln in open(folder+'/'+fn)]))
   #lists = sorted([[ln.rstrip('\n').split(',') for ln in open(folder+'/'+fn)] for fn in os.listdir(folder)], key=lambda k:(int(k[1][1]),k[0][1]))
   #print(lists)
@@ -23,15 +24,17 @@ def do_plot(folder, title, x_axis, y_axis):
   color_idx = 0
   line_type_idx = 0
   for item in lists:
-    print(item)
+    print('item ->{}<-'.format(item))
     #label_ = [k[1] for k in item if 'COMMENT' in k[0]]
-    label_ = item[0]
+    label_ = [k[1] for k in item[1] if 'LABEL' in k[0]][0]
     if len(label_) == 0:
-      label_ = item
+      label_ = [k[1] for k in item[1] if 'COMMENT' in k[0]][0]
+      if len(label_) == 0:
+        label_ = item
     print(label_)
     if True:
-      x = [int(k[0]) for k in item[1] if 'COMMENT' not in k[0] and 'SORT_BY' not in k[0] and 'problem_size' not in k[0]]
-      y = [int(k[1]) for k in item[1] if 'COMMENT' not in k[0] and 'SORT_BY' not in k[0] and 'cache_misses' not in k[1]]
+      x = [int(k[0]) for k in item[1] if 'COMMENT' not in k[0] and 'SORT_BY' not in k[0] and 'LABEL' not in k[0] and 'problem_size' not in k[0]]
+      y = [int(k[1]) for k in item[1] if 'COMMENT' not in k[0] and 'SORT_BY' not in k[0] and 'LABEL' not in k[0] and 'cache_misses' not in k[1]]
       print(x)
       print(y)
       color = plot_colors[color_idx]
@@ -43,10 +46,35 @@ def do_plot(folder, title, x_axis, y_axis):
       line_type_idx = (line_type_idx+1)%len(plot_line_types)
   plt.xlabel(x_axis)
   plt.ylabel(y_axis)
-  ax.legend(loc='lower right')
+  ax.legend(loc=locations[legend_location.rstrip()])
   plt.title(title)
   plt.show()
 
 
 if __name__ == '__main__':
-  do_plot(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
+  '''
+  Note: these files contain title, x-axis, y-axis, and legend location and should be keep in 
+  a separate folder from the data itself
+  '''
+  if len(sys.argv) == 1:
+    print('plot_folder.py: Error - provide at least the folder location')
+    exit(1)
+  if len(sys.argv) == 2:
+    with open(os.path.join(sys.argv[1], 'metadata/title')) as fp:
+      title = fp.read()
+    with open(os.path.join(sys.argv[1], 'metadata/x_axis')) as fp:
+      x_axis = fp.read()
+    with open(os.path.join(sys.argv[1], 'metadata/y_axis')) as fp:
+      y_axis = fp.read()
+    with open(os.path.join(sys.argv[1], 'metadata/legend_location')) as fp:
+      legend_location = fp.read()
+  else:
+    with open(sys.argv[2]) as fp:
+      title = fp.read()
+    with open(sys.argv[3]) as fp:
+      x_axis = fp.read()   
+    with open(sys.argv[4]) as fp:
+      y_axis = fp.read()
+    with open(sys.argv[5]) as fp:
+      legend_location = fp.read().rstrip()
+  do_plot(sys.argv[1], title, x_axis, y_axis, legend_location)
